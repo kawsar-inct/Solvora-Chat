@@ -1,0 +1,970 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Modern Chat App</title>
+  <link rel="icon" type="image/x-icon" href="favicon.ico" />
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+    /* Reset and base */
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      font-family: 'Inter', sans-serif;
+      background-color: #1f242d;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 1rem;
+      color: #111827;
+    }
+
+    /* Container */
+    #app {
+      background: white;
+      border-radius: 1rem; /* rounded-xl */
+      box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25); /* shadow-2xl */
+      width: 100%;
+      max-width: 64rem; /* max-w-4xl = 64rem */
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      height: 90vh;
+    }
+
+    /* Medium screens and up: flex-row */
+    @media (min-width: 768px) {
+      #app {
+        flex-direction: row;
+      }
+    }
+
+    /* Sidebar */
+    #sidebar {
+      background-color: #1f2937; /* Tailwind bg-gray-800 */
+      color: white;
+      padding: 1.5rem; /* p-6 */
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+      box-sizing: border-box;
+    }
+    @media (min-width: 768px) {
+      #sidebar {
+        width: 33.333333%; /* md:w-1/3 */
+        align-items: flex-start;
+      }
+    }
+
+    #sidebar > div:first-child {
+      width: 100%;
+    }
+
+    /* Header */
+    #sidebar h1 {
+      font-weight: 700;
+      font-size: 1.875rem; /* text-3xl */
+      margin-bottom: 1.5rem;
+      text-align: center;
+    }
+    @media (min-width: 768px) {
+      #sidebar h1 {
+        text-align: left;
+      }
+    }
+
+    /* Auth Status Container */
+    #auth-status {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      margin-bottom: 2rem;
+      width: 100%;
+    }
+    @media (min-width: 768px) {
+      #auth-status {
+        align-items: flex-start;
+        text-align: left;
+      }
+    }
+
+    /* User Info */
+    #user-info {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      margin-bottom: 1rem;
+      width: 100%;
+    }
+    @media (min-width: 768px) {
+      #user-info {
+        align-items: flex-start;
+      }
+    }
+
+    #user-photo {
+      width: 6rem; /* w-24 */
+      height: 6rem; /* h-24 */
+      border-radius: 9999px; /* rounded-full */
+      margin-bottom: 0.75rem;
+      border-width: 4px;
+      border-style: solid;
+      border-color: #34D399; /* emerald-400 */
+      box-shadow: 0 10px 15px -3px rgba(16, 185, 129, 0.7), 0 4px 6px -2px rgba(16, 185, 129, 0.5);
+      object-fit: cover;
+    }
+
+    #user-name {
+      font-size: 1.25rem; /* text-xl */
+      font-weight: 600;
+      color: #6EE7B7; /* emerald-300 */
+      margin: 0;
+    }
+
+    #user-id {
+      font-size: 0.875rem; /* text-sm */
+      color: #9CA3AF; /* gray-400 */
+      margin-top: 0.25rem;
+      word-break: break-all;
+    }
+
+    /* Buttons base styles */
+    button {
+      cursor: pointer;
+      border: none;
+      outline: none;
+      font-weight: 600;
+      font-size: 1.125rem; /* text-lg */
+      border-radius: 9999px; /* rounded-full */
+      box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -2px rgba(0,0,0,0.05);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      transition: all 0.3s ease;
+      user-select: none;
+      padding-top: 0.75rem; /* py-3 */
+      padding-bottom: 0.75rem;
+      padding-left: 1.5rem; /* px-6 */
+      padding-right: 1.5rem;
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    /* btn-primary */
+    .btn-primary {
+      background-image: linear-gradient(to right, #6EE7B7, #34D399);
+      color: black;
+    }
+    .btn-primary:hover {
+      background-image: linear-gradient(to right, #34D399, #10B981);
+      transform: translateY(-0.125rem);
+      box-shadow: 0 10px 20px rgba(52, 211, 153, 0.4);
+    }
+
+    /* btn-secondary */
+    .btn-secondary {
+      background-color: #EF4444; /* red-500 */
+      color: white;
+      margin-top: 1rem;
+    }
+    .btn-secondary:hover {
+      background-color: #DC2626; /* red-700 */
+      transform: translateY(-0.125rem);
+      box-shadow: 0 10px 20px rgba(239, 68, 68, 0.4);
+    }
+
+    /* hidden */
+    .hidden {
+      display: none !important;
+    }
+
+    /* Global Chat Button */
+    #global-chat-btn {
+      width: 100%;
+      background-color: #374151; /* gray-700 */
+      color: white;
+      padding: 0.75rem 1rem; /* py-3 px-4 */
+      border-radius: 0.5rem; /* rounded-lg */
+      margin-bottom: 1rem;
+      transition: background-color 0.2s ease;
+      font-weight: 600;
+      font-size: 1rem;
+      cursor: pointer;
+      user-select: none;
+      border: none;
+      outline: none;
+    }
+    #global-chat-btn:hover {
+      background-color: #4B5563; /* gray-600 */
+    }
+    /* hidden */
+    #global-chat-btn.hidden {
+      display: none !important;
+    }
+
+    /* User List */
+    #user-list-container {
+      width: 100%;
+      display: none;
+    }
+    #user-list-container:not(.hidden) {
+      display: block;
+    }
+    #user-list-container h3 {
+      font-size: 1.25rem; /* text-xl */
+      font-weight: 600;
+      margin-bottom: 0.75rem;
+      color: #6EE7B7; /* emerald-300 */
+    }
+    #user-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      max-height: 15rem; /* max-h-60 ~ 240px */
+      overflow-y: auto;
+      padding-right: 0.5rem;
+    }
+    #no-other-users {
+      font-size: 0.875rem;
+      color: #9CA3AF; /* gray-400 */
+      display: none;
+    }
+    #no-other-users.visible {
+      display: block;
+    }
+
+    /* User item */
+    .user-item {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.5rem;
+      border-radius: 0.5rem; /* rounded-lg */
+      background-color: #374151; /* gray-700 */
+      transition: background-color 0.2s ease;
+      cursor: pointer;
+      user-select: none;
+    }
+    .user-item:hover {
+      background-color: #4B5563; /* gray-600 */
+    }
+    .user-item.selected {
+      background-color: #10B981; /* emerald-500 */
+      font-weight: 600;
+      color: white;
+    }
+    .user-item img {
+      width: 2.5rem; /* w-10 */
+      height: 2.5rem; /* h-10 */
+      border-radius: 9999px; /* rounded-full */
+      border: 2px solid #6B7280; /* gray-500 */
+      object-fit: cover;
+    }
+    .user-item span {
+      font-weight: 500;
+      color: white;
+    }
+
+    /* Chat Panel */
+    #chat-panel {
+      background-color: #F3F4F6; /* gray-100 */
+      padding: 1.5rem; /* p-6 */
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      width: 100%;
+      box-sizing: border-box;
+      flex: 1 1 66.6667%;
+    }
+
+    #chat-header {
+      font-weight: 700;
+      font-size: 1.5rem; /* text-2xl */
+      color: #1F2937; /* gray-800 */
+      margin-bottom: 1rem;
+      text-align: center;
+    }
+
+    /* Messages Container */
+    #messages-container {
+      flex-grow: 1;
+      overflow-y: auto;
+      padding: 1rem; /* p-4 */
+      background-color: white;
+      border-radius: 0.5rem;
+      box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.06);
+      display: flex;
+      flex-direction: column;
+      gap: 1rem; /* space-y-4 */
+      position: relative;
+    }
+
+    /* Custom Scrollbar for messages */
+    #messages-container::-webkit-scrollbar {
+      width: 8px;
+    }
+    #messages-container::-webkit-scrollbar-track {
+      background: #f1f1f1;
+      border-radius: 10px;
+    }
+    #messages-container::-webkit-scrollbar-thumb {
+      background: #888;
+      border-radius: 10px;
+    }
+    #messages-container::-webkit-scrollbar-thumb:hover {
+      background: #555;
+    }
+
+    /* Message bubbles */
+    .message-bubble {
+      max-width: 75%;
+      padding: 0.75rem 1rem;
+      border-radius: 1rem;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+      display: flex;
+      align-items: flex-start;
+      gap: 0.75rem;
+      font-size: 1rem;
+    }
+    /* Sent messages - align right, light green */
+    .message-bubble.sent {
+      background-color: #DCF8C6; /* light green */
+      align-self: flex-end;
+      border-bottom-right-radius: 0;
+      flex-direction: row-reverse;
+    }
+    /* Received messages - align left, white */
+    .message-bubble.received {
+      background-color: white;
+      align-self: flex-start;
+      border-bottom-left-radius: 0;
+    }
+
+    .message-bubble img {
+      width: 2.5rem; /* w-10 */
+      height: 2.5rem; /* h-10 */
+      border-radius: 9999px;
+      border: 2px solid #D1D5DB; /* gray-300 */
+      object-fit: cover;
+    }
+
+    .message-bubble .flex-col {
+      display: flex;
+      flex-direction: column;
+    }
+    .message-bubble .font-semibold {
+      font-weight: 600;
+      font-size: 0.875rem;
+      color: #374151; /* gray-700 */
+    }
+    .message-bubble p {
+      margin: 0;
+      color: #1F2937; /* gray-800 */
+      font-size: 1rem;
+      line-height: 1.25rem;
+      word-wrap: break-word;
+    }
+    .message-bubble .text-xs {
+      font-size: 0.75rem;
+      color: #6B7280; /* gray-500 */
+      margin-top: 0.25rem;
+    }
+
+    /* Message Input Area */
+    #message-input-area {
+      display: none;
+      gap: 0.75rem;
+    }
+    #message-input-area.visible {
+      display: flex;
+    }
+    #message-input {
+      flex-grow: 1;
+      padding: 1rem;
+      border: 1px solid #D1D5DB; /* gray-300 */
+      border-radius: 9999px;
+      font-size: 1rem;
+      color: #1F2937; /* gray-800 */
+      box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+      outline: none;
+      transition: box-shadow 0.3s ease;
+    }
+    #message-input:focus {
+      border-color: #10B981; /* emerald-500 */
+      box-shadow: 0 0 0 2px #34D399;
+    }
+
+    /* Send Button */
+    #send-message-btn {
+      background-image: linear-gradient(to right, #6EE7B7, #34D399);
+      color: black;
+      padding: 0.75rem 1.5rem;
+      border-radius: 9999px;
+      font-weight: 600;
+      font-size: 1.125rem;
+      box-shadow: 0 10px 15px -3px rgba(16, 185, 129, 0.7), 0 4px 6px -2px rgba(16, 185, 129, 0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      transition: all 0.3s ease;
+      cursor: pointer;
+    }
+    #send-message-btn:hover {
+      background-image: linear-gradient(to right, #34D399, #10B981);
+      transform: translateY(-0.125rem);
+      box-shadow: 0 10px 20px rgba(52, 211, 153, 0.4);
+    }
+
+    #send-message-btn svg {
+      width: 1.25rem;
+      height: 1.25rem;
+      transform: rotate(45deg);
+      margin-top: -0.125rem;
+      stroke: currentColor;
+    }
+
+    /* Messages loading, no messages and login prompt styles */
+    #loading-messages,
+    #no-messages,
+    #login-prompt {
+      font-size: 1rem;
+      color: #6B7280; /* gray-500 */
+      text-align: center;
+      width: 100%;
+    }
+    #no-messages.hidden,
+    #loading-messages.hidden,
+    #login-prompt.hidden {
+      display: none;
+    }
+
+    /* Text for powered by footer */
+    #sidebar p {
+      font-size: 0.875rem;
+      color: #6B7280;
+      margin-top: auto;
+      text-align: center;
+      width: 100%;
+    }
+    @media (min-width: 768px) {
+      #sidebar p {
+        text-align: left;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <!-- Sidebar -->
+    <div id="sidebar">
+      <div>
+        <h1>Chat App</h1>
+        <div id="auth-status">
+          <div id="user-info">
+            <img id="user-photo" src="https://placehold.co/100x100/A0AEC0/FFFFFF?text=User" alt="User Photo" />
+            <p id="user-name"></p>
+            <p id="user-id"></p>
+          </div>
+          <button id="google-signin-btn" class="btn-primary" type="button" aria-label="Sign in with Google">
+            <svg viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg" width="24" height="24">
+              <path d="M12.0003 12.7216C15.0003 12.7216 16.5003 10.7216 16.5003 8.72161C16.5003 6.72161 15.0003 4.72161 12.0003 4.72161C9.0003 4.72161 7.5003 6.72161 7.5003 8.72161C7.5003 10.7216 9.0003 12.7216 12.0003 12.7216ZM12.0003 0.721609C18.0003 0.721609 21.0003 4.72161 21.0003 8.72161C21.0003 12.7216 18.0003 16.7216 12.0003 16.7216C6.0003 16.7216 3.0003 12.7216 3.0003 8.72161C3.0003 4.72161 6.0003 0.721609 12.0003 0.721609ZM12.0003 18.7216C7.0003 18.7216 3.0003 20.7216 3.0003 22.7216H21.0003C21.0003 20.7216 17.0003 18.7216 12.0003 18.7216Z" fill="#000000"/>
+            </svg>
+            Sign in with Google
+          </button>
+          <button id="signout-btn" class="btn-secondary hidden" type="button">Sign Out</button>
+        </div>
+
+        <button id="global-chat-btn" class="hidden" type="button">Global Chat</button>
+
+        <div id="user-list-container" class="hidden">
+          <h3>Other Users</h3>
+          <div id="user-list"></div>
+          <p id="no-other-users">No other users online.</p>
+        </div>
+      </div>
+      <p>Powered by Firebase</p>
+    </div>
+
+    <!-- Chat Panel -->
+    <div id="chat-panel">
+      <h2 id="chat-header">Welcome to Chat</h2>
+
+      <div id="loading-messages">Loading messages...</div>
+      <div id="no-messages" class="hidden">No messages yet.</div>
+      <div id="login-prompt" class="hidden">Please sign in to start chatting.</div>
+
+      <div id="messages-container"></div>
+
+      <form id="message-input-area" class="hidden" aria-label="Send message form">
+        <input
+          type="text"
+          id="message-input"
+          placeholder="Type a message"
+          aria-label="Message input"
+          autocomplete="off"
+          maxlength="500"
+          required
+        />
+        <button id="send-message-btn" type="submit" aria-label="Send message">
+          <svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
+            <line x1="22" y1="2" x2="11" y2="13"></line>
+            <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+          </svg>
+          Send
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Firebase and App JS -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+  <!-- Firebase SDKs -->
+    <script type="module">
+        // Import the functions you need from the SDKs you need
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js";
+        import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js";
+        import { getFirestore, collection, addDoc, serverTimestamp, query, orderBy, onSnapshot, doc, setDoc } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js";
+
+        // Your web app's Firebase configuration - DIRECTLY EMBEDDED
+        // Ensure this matches your Firebase project's configuration exactly.
+        // For Google Sign-In to work, you MUST enable the Google provider in your Firebase project's
+        // Authentication -> Sign-in method settings, and add the Canvas preview URL to Authorized Domains.
+        const firebaseConfig = {
+            apiKey: "AIzaSyBNPhvebws_HdY0FXdAXclRGF4wVV0u41Y",
+            authDomain: "g-c-1-2eef2.firebaseapp.com",
+            projectId: "g-c-1-2eef2",
+            storageBucket: "g-c-1-2eef2.firebasestorage.app",
+            messagingSenderId: "125201274172",
+            appId: "1:125201274172:web:1539c0e8f1c0910d64fa39",
+            measurementId: "G-LRFMSJCHT7"
+        };
+
+        // Use the projectId from your firebaseConfig for the Firestore path
+        const projectSpecificId = firebaseConfig.projectId;
+
+        // Initialize Firebase
+        let app, auth, db;
+        try {
+            app = initializeApp(firebaseConfig);
+            auth = getAuth(app);
+            db = getFirestore(app);
+            console.log("Firebase initialized successfully with provided config.");
+        } catch (e) {
+            console.error("Failed to initialize Firebase:", e);
+            // Display a user-friendly error message if Firebase init fails
+            document.getElementById('app').innerHTML = `
+                <div class="text-center p-8 text-red-700">
+                    <h2 class="text-2xl font-bold mb-4">Application Error</h2>
+                    <p>Failed to load the chat application. Please ensure Firebase is correctly configured.</p>
+                    <p class="text-sm mt-2">Error details: ${e.message}</p>
+                </div>
+            `;
+            throw e; // Stop further execution if Firebase isn't initialized
+        }
+
+        // UI Elements
+        const googleSignInBtn = document.getElementById('google-signin-btn');
+        const signoutBtn = document.getElementById('signout-btn');
+        const userInfoDiv = document.getElementById('user-info');
+        const userPhotoImg = document.getElementById('user-photo');
+        const userNameP = document.getElementById('user-name');
+        const userIdP = document.getElementById('user-id');
+        const messagesContainer = document.getElementById('messages-container');
+        const messageInput = document.getElementById('message-input');
+        const sendMessageBtn = document.getElementById('send-message-btn');
+        const messageInputArea = document.getElementById('message-input-area');
+        const loadingMessages = document.getElementById('loading-messages');
+        const noMessages = document.getElementById('no-messages');
+        const loginPrompt = document.getElementById('login-prompt');
+        const chatHeader = document.getElementById('chat-header');
+        const globalChatBtn = document.getElementById('global-chat-btn');
+        const userListContainer = document.getElementById('user-list-container');
+        const userListDiv = document.getElementById('user-list');
+        const noOtherUsers = document.getElementById('no-other-users');
+
+        let currentUser = null; // Stores the current authenticated user
+        let currentChatPartnerId = null; // Stores the UID of the user currently being chatted with (for 1-on-1)
+        let currentChatRoomId = 'global_chat'; // 'global_chat' or a specific chatRoomId (e.g., 'uid1_uid2')
+        let unsubscribeMessages = null; // To store the unsubscribe function for messages
+        let unsubscribeUsers = null; // To store the unsubscribe function for user list
+
+        // Function to scroll chat to the bottom
+        function scrollToBottom() {
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }
+
+        // Function to display a message (for errors or info) instead of alert()
+        function showMessage(message, type = 'info') {
+            console.log(`App Message (${type}):`, message); // Log to console for debugging
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `p-3 rounded-lg text-center ${type === 'error' ? 'bg-red-100 text-red-700' : 'bg-blue-100 text-blue-700'} mb-2`;
+            messageDiv.textContent = message;
+            messagesContainer.appendChild(messageDiv);
+            scrollToBottom(); // Scroll to show the message
+        }
+
+        // Handle Google Sign-In
+        googleSignInBtn.addEventListener('click', async () => {
+            console.log("Google Sign-In button clicked.");
+            const provider = new GoogleAuthProvider();
+            try {
+                await signInWithPopup(auth, provider);
+                console.log("Google Sign-In popup successful.");
+            } catch (error) {
+                console.error("Error during Google Sign-In:", error);
+                if (error.code === 'auth/popup-closed-by-user') {
+                    showMessage("Sign-in cancelled by user.", 'info');
+                } else if (error.code === 'auth/cancelled-popup-request') {
+                    showMessage("Sign-in already in progress.", 'info');
+                } else {
+                    showMessage(`Sign-in failed: ${error.message}`, 'error');
+                }
+            }
+        });
+
+        // Handle Sign-Out
+        signoutBtn.addEventListener('click', async () => {
+            console.log("Sign-Out button clicked.");
+            try {
+                await signOut(auth);
+                console.log("User signed out successfully.");
+            } catch (error) {
+                console.error("Error during Sign-Out:", error);
+                showMessage(`Sign-out failed: ${error.message}`, 'error');
+            }
+        });
+
+        // Send Message Function
+        sendMessageBtn.addEventListener('click', async () => {
+            const text = messageInput.value.trim();
+            if (!currentUser) {
+                showMessage("Please sign in to send messages.", 'error');
+                console.warn("Attempted to send message without a current user.");
+                return;
+            }
+            if (!text) {
+                showMessage("Message cannot be empty.", 'info');
+                return;
+            }
+
+            try {
+                let messagesRef;
+                if (currentChatRoomId === 'global_chat') {
+                    messagesRef = collection(db, `artifacts/${projectSpecificId}/public/data/global_messages`);
+                } else {
+                    messagesRef = collection(db, `artifacts/${projectSpecificId}/public/data/private_chats/${currentChatRoomId}/messages`);
+                }
+
+                await addDoc(messagesRef, {
+                    text: text,
+                    userId: currentUser.uid,
+                    userName: currentUser.displayName || 'Anonymous',
+                    userPhoto: currentUser.photoURL || 'https://placehold.co/40x40/A0AEC0/FFFFFF?text=?',
+                    timestamp: serverTimestamp() // Use server timestamp for consistent ordering
+                });
+                messageInput.value = ''; // Clear input field
+                console.log("Message sent successfully.");
+            } catch (error) {
+                console.error("Error sending message:", error);
+                showMessage(`Failed to send message: ${error.message}`, 'error');
+            }
+        });
+
+        // Allow sending message with Enter key
+        messageInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                sendMessageBtn.click();
+            }
+        });
+
+        // Function to switch chat
+        function switchChat(chatType, targetId = null, targetName = null) {
+            if (unsubscribeMessages) {
+                unsubscribeMessages(); // Unsubscribe from current chat listener
+                unsubscribeMessages = null;
+            }
+
+            if (chatType === 'global') {
+                currentChatRoomId = 'global_chat';
+                currentChatPartnerId = null;
+                chatHeader.textContent = 'Global Chat';
+                // Highlight global chat button, de-highlight user list items
+                globalChatBtn.classList.add('bg-emerald-600', 'hover:bg-emerald-500');
+                document.querySelectorAll('.user-item').forEach(item => item.classList.remove('selected'));
+            } else if (chatType === 'private' && targetId && currentUser) {
+                // Ensure chatRoomId is consistent regardless of who initiates
+                const uids = [currentUser.uid, targetId].sort();
+                currentChatRoomId = `${uids[0]}_${uids[1]}`;
+                currentChatPartnerId = targetId;
+                chatHeader.textContent = `Chatting with ${targetName}`;
+                // De-highlight global chat button, highlight selected user
+                globalChatBtn.classList.remove('bg-emerald-600', 'hover:bg-emerald-500');
+                document.querySelectorAll('.user-item').forEach(item => {
+                    item.classList.remove('selected');
+                    if (item.dataset.uid === targetId) {
+                        item.classList.add('selected');
+                    }
+                });
+            } else {
+                console.warn("Invalid chat switch attempt.");
+                return;
+            }
+            setupMessageListener(); // Start new listener for the selected chat
+        }
+
+        globalChatBtn.addEventListener('click', () => switchChat('global'));
+
+        // Setup real-time message listener
+        function setupMessageListener() {
+            if (!db || !currentUser) {
+                console.warn("Firestore or current user not available, cannot set up message listener.");
+                return;
+            }
+
+            console.log(`Setting up message listener for chat room: ${currentChatRoomId}`);
+            let messagesCollectionPath;
+            if (currentChatRoomId === 'global_chat') {
+                messagesCollectionPath = `artifacts/${projectSpecificId}/public/data/global_messages`;
+            } else {
+                messagesCollectionPath = `artifacts/${projectSpecificId}/public/data/private_chats/${currentChatRoomId}/messages`;
+            }
+
+            const q = query(collection(db, messagesCollectionPath), orderBy('timestamp', 'asc'));
+
+            messagesContainer.innerHTML = ''; // Clear previous messages
+            messagesContainer.appendChild(loadingMessages);
+            loadingMessages.classList.remove('hidden');
+            noMessages.classList.add('hidden');
+            loginPrompt.classList.add('hidden');
+
+            unsubscribeMessages = onSnapshot(q, (snapshot) => {
+                loadingMessages.classList.add('hidden');
+                if (snapshot.empty) {
+                    noMessages.classList.remove('hidden');
+                    console.log("No messages found in current chat.");
+                    return;
+                }
+                noMessages.classList.add('hidden');
+                console.log(`Received ${snapshot.docChanges().length} message changes for ${currentChatRoomId}.`);
+
+                let shouldScroll = false;
+                if (messagesContainer.scrollHeight - messagesContainer.clientHeight <= messagesContainer.scrollTop + 20) {
+                    shouldScroll = true;
+                }
+
+                snapshot.docChanges().forEach(change => {
+                    const message = change.doc.data();
+                    const messageId = change.doc.id;
+
+                    if (change.type === 'added') {
+                        const messageDiv = document.createElement('div');
+                        messageDiv.id = `msg-${messageId}`;
+                        const isSentByCurrentUser = currentUser && message.userId === currentUser.uid;
+                        messageDiv.className = `flex items-start gap-3 p-3 rounded-xl message-bubble shadow-sm ${isSentByCurrentUser ? 'bg-emerald-100 self-end flex-row-reverse' : 'bg-gray-200 self-start'}`;
+
+                        const photoUrl = message.userPhoto || 'https://placehold.co/40x40/A0AEC0/FFFFFF?text=?';
+                        const displayName = message.userName || 'Anonymous';
+
+                        messageDiv.innerHTML = `
+                            <img src="${photoUrl}" alt="${displayName}" class="w-10 h-10 rounded-full border-2 border-gray-300">
+                            <div class="flex flex-col">
+                                <span class="font-semibold text-sm text-gray-700">${displayName}</span>
+                                <p class="text-gray-800 text-base">${message.text}</p>
+                                <span class="text-xs text-gray-500 mt-1">${message.timestamp ? new Date(message.timestamp.toDate()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Sending...'}</span>
+                            </div>
+                        `;
+                        messagesContainer.appendChild(messageDiv);
+                    } else if (change.type === 'modified') {
+                        const existingDiv = document.getElementById(`msg-${messageId}`);
+                        if (existingDiv) {
+                            const timestampSpan = existingDiv.querySelector('.text-xs');
+                            if (timestampSpan && message.timestamp) {
+                                timestampSpan.textContent = new Date(message.timestamp.toDate()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                            }
+                        }
+                    } else if (change.type === 'removed') {
+                        const existingDiv = document.getElementById(`msg-${messageId}`);
+                        if (existingDiv) {
+                            existingDiv.remove();
+                        }
+                    }
+                });
+
+                if (shouldScroll) {
+                    scrollToBottom();
+                }
+            }, (error) => {
+                console.error("Error listening to messages:", error);
+                loadingMessages.classList.add('hidden');
+                showMessage(`Failed to load messages: ${error.message}`, 'error');
+            });
+        }
+
+        // Setup real-time user list listener
+        function setupUserListListener() {
+            if (!db) {
+                console.warn("Firestore not available, cannot set up user list listener.");
+                return;
+            }
+
+            if (unsubscribeUsers) {
+                unsubscribeUsers(); // Unsubscribe from previous listener if any
+                unsubscribeUsers = null;
+            }
+
+            console.log("Setting up user list listener...");
+            const usersRef = collection(db, `artifacts/${projectSpecificId}/public/data/user_profiles`);
+            const q = query(usersRef, orderBy('userName', 'asc')); // Order by name for display
+
+            userListDiv.innerHTML = ''; // Clear previous user list
+            noOtherUsers.classList.add('hidden'); // Hide "no other users" initially
+
+            unsubscribeUsers = onSnapshot(q, (snapshot) => {
+                userListDiv.innerHTML = ''; // Clear and re-render to handle removals/updates easily
+                let otherUsersExist = false;
+
+                snapshot.forEach(docSnap => {
+                    const userData = docSnap.data();
+                    const uid = docSnap.id;
+
+                    if (uid === currentUser.uid) {
+                        // Don't list the current user in the 'Other Users' list
+                        return;
+                    }
+
+                    otherUsersExist = true;
+                    const userItemDiv = document.createElement('div');
+                    userItemDiv.className = `user-item flex items-center gap-3 p-2 rounded-lg bg-gray-700 hover:bg-gray-600 transition-colors duration-200`;
+                    userItemDiv.dataset.uid = uid; // Store UID for easy access
+                    userItemDiv.dataset.name = userData.userName || 'Anonymous'; // Store name
+
+                    userItemDiv.innerHTML = `
+                        <img src="${userData.userPhoto || 'https://placehold.co/40x40/A0AEC0/FFFFFF?text=?'}" alt="${userData.userName}" class="w-10 h-10 rounded-full border-2 border-gray-500">
+                        <span class="font-medium text-white">${userData.userName || 'Anonymous User'}</span>
+                    `;
+                    userListDiv.appendChild(userItemDiv);
+
+                    // Add click listener to switch to private chat
+                    userItemDiv.addEventListener('click', () => {
+                        switchChat('private', uid, userData.userName);
+                    });
+                });
+
+                if (!otherUsersExist) {
+                    noOtherUsers.classList.remove('hidden');
+                } else {
+                    noOtherUsers.classList.add('hidden');
+                }
+            }, (error) => {
+                console.error("Error listening to user list:", error);
+                showMessage(`Failed to load user list: ${error.message}`, 'error');
+            });
+        }
+
+        // Listen for authentication state changes
+        onAuthStateChanged(auth, async (user) => {
+            currentUser = user;
+            console.log("Auth state changed. User:", user ? user.uid : "Signed Out");
+
+            if (user) {
+                // User is signed in
+                userInfoDiv.classList.remove('hidden');
+                googleSignInBtn.classList.add('hidden');
+                signoutBtn.classList.remove('hidden');
+                messageInputArea.classList.remove('hidden');
+                loginPrompt.classList.add('hidden');
+                globalChatBtn.classList.remove('hidden');
+                userListContainer.classList.remove('hidden');
+
+                userPhotoImg.src = user.photoURL || 'https://placehold.co/100x100/A0AEC0/FFFFFF?text=User';
+                userNameP.textContent = user.displayName || 'Anonymous User';
+                userIdP.textContent = `ID: ${user.uid}`; // Display the full user ID
+
+                // Save/update user profile in Firestore
+                try {
+                    await setDoc(doc(db, `artifacts/${projectSpecificId}/public/data/user_profiles`, user.uid), {
+                        userName: user.displayName || 'Anonymous',
+                        userPhoto: user.photoURL || 'https://placehold.co/40x40/A0AEC0/FFFFFF?text=?',
+                        lastSeen: serverTimestamp()
+                    }, { merge: true }); // Use merge to only update specified fields
+                    console.log("User profile updated/created in Firestore.");
+                } catch (profileError) {
+                    console.error("Error saving user profile:", profileError);
+                    showMessage(`Failed to save user profile: ${profileError.message}`, 'error');
+                }
+
+                // Start listening for messages (default to global chat) and user list
+                if (db) {
+                    switchChat('global'); // Default to global chat on login
+                    setupUserListListener();
+                } else {
+                    console.error("Firestore DB not initialized, cannot set up listeners.");
+                    showMessage("Error: Chat service not available. Please refresh.", 'error');
+                }
+
+            } else {
+                // User is signed out
+                userInfoDiv.classList.add('hidden');
+                googleSignInBtn.classList.remove('hidden');
+                signoutBtn.classList.add('hidden');
+                messageInputArea.classList.add('hidden');
+                loginPrompt.classList.remove('hidden');
+                globalChatBtn.classList.add('hidden');
+                userListContainer.classList.add('hidden');
+
+                // Clear messages and show login prompt
+                messagesContainer.innerHTML = '';
+                messagesContainer.appendChild(loginPrompt);
+                loadingMessages.classList.add('hidden');
+                noMessages.classList.add('hidden');
+                userListDiv.innerHTML = ''; // Clear user list
+                noOtherUsers.classList.remove('hidden'); // Show no other users message
+
+                // Unsubscribe from all listeners
+                if (unsubscribeMessages) {
+                    unsubscribeMessages();
+                    unsubscribeMessages = null;
+                    console.log("Unsubscribed from messages due to sign out.");
+                }
+                if (unsubscribeUsers) {
+                    unsubscribeUsers();
+                    unsubscribeUsers = null;
+                    console.log("Unsubscribed from user list due to sign out.");
+                }
+            }
+        });
+
+        // This function is now simplified to only log the state,
+        // relying on onAuthStateChanged and explicit Google Sign-In button clicks.
+        async function authenticateUser() {
+            if (auth.currentUser) {
+                console.log("User already authenticated, skipping initial auth check.");
+                return;
+            }
+            console.log("No current user detected. Please use the 'Sign in with Google' button.");
+        }
+
+        // Initialize authentication on window load
+        window.onload = authenticateUser;
+
+    </script>
+
+  
+</body>
+</html>
