@@ -1,540 +1,512 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Modern Chat App</title>
-  <link rel="icon" type="image/x-icon" href="favicon.ico" />
-  <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Modern Chat App</title>
+    <link rel="icon" type="image/x-icon" href="favicon.ico">
+    <style>
+        /* Google Font Import */
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
 
-    /* Reset and base */
-    *, *::before, *::after {
-      box-sizing: border-box;
-    }
-    body {
-      margin: 0;
-      font-family: 'Inter', sans-serif;
-      background-color: #1f242d;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      min-height: 100vh;
-      padding: 1rem;
-      color: #111827;
-    }
+        /* CSS Reset and Body Styles */
+        :root {
+            --tw-shadow-color: 0, 0, 0; /* Fallback for shadow variables */
+        }
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            border-width: 0;
+            border-style: solid;
+            border-color: #e5e7eb;
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #1f242d;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 1rem;
+            margin: 0;
+        }
 
-    /* Container */
-    #app {
-      background: white;
-      border-radius: 1rem; /* rounded-xl */
-      box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25); /* shadow-2xl */
-      width: 100%;
-      max-width: 64rem; /* max-w-4xl = 64rem */
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-      height: 90vh;
-    }
+        /* Custom scrollbar for chat messages */
+        .chat-messages::-webkit-scrollbar {
+            width: 8px;
+        }
+        .chat-messages::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+        .chat-messages::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 10px;
+        }
+        .chat-messages::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
 
-    /* Medium screens and up: flex-row */
-    @media (min-width: 768px) {
-      #app {
-        flex-direction: row;
-      }
-    }
+        /* Custom button styling (from original CSS) */
+        .btn-primary {
+            background-image: linear-gradient(to right, #6EE7B7, #34D399); /* Green gradient */
+            transition: all 0.3s ease;
+        }
+        .btn-primary:hover {
+            background-image: linear-gradient(to right, #34D399, #10B981);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(52, 211, 153, 0.4);
+        }
+        .btn-secondary {
+            background-color: #EF4444; /* Red */
+            transition: all 0.3s ease;
+        }
+        .btn-secondary:hover {
+            background-color: #DC2626;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(239, 68, 68, 0.4);
+        }
 
-    /* Sidebar */
-    #sidebar {
-      background-color: #1f2937; /* Tailwind bg-gray-800 */
-      color: white;
-      padding: 1.5rem; /* p-6 */
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      align-items: center;
-      width: 100%;
-      box-sizing: border-box;
-    }
-    @media (min-width: 768px) {
-      #sidebar {
-        width: 33.333333%; /* md:w-1/3 */
-        align-items: flex-start;
-      }
-    }
+        /* Converted Tailwind CSS */
+        .hidden {
+            display: none !important;
+        }
 
-    #sidebar > div:first-child {
-      width: 100%;
-    }
+        /* Main App Container */
+        #app {
+            background-color: #ffffff;
+            border-radius: 0.75rem;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+            width: 100%;
+            max-width: 56rem;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            height: 90vh;
+        }
+        @media (min-width: 768px) {
+            #app {
+                flex-direction: row;
+            }
+        }
 
-    /* Header */
-    #sidebar h1 {
-      font-weight: 700;
-      font-size: 1.875rem; /* text-3xl */
-      margin-bottom: 1.5rem;
-      text-align: center;
-    }
-    @media (min-width: 768px) {
-      #sidebar h1 {
-        text-align: left;
-      }
-    }
+        /* Sidebar (Left Panel) */
+        #sidebar {
+            width: 100%;
+            background-color: #1f2937;
+            color: #ffffff;
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+        @media (min-width: 768px) {
+            #sidebar {
+                width: 33.333333%;
+                align-items: flex-start;
+            }
+        }
+        #sidebar > div {
+            width: 100%;
+        }
+        #sidebar h1 {
+            font-size: 1.875rem;
+            line-height: 2.25rem;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+            text-align: center;
+        }
+        @media (min-width: 768px) {
+            #sidebar h1 {
+                text-align: left;
+            }
+        }
 
-    /* Auth Status Container */
-    #auth-status {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      text-align: center;
-      margin-bottom: 2rem;
-      width: 100%;
-    }
-    @media (min-width: 768px) {
-      #auth-status {
-        align-items: flex-start;
-        text-align: left;
-      }
-    }
+        /* Auth Status Section */
+        #auth-status {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+        @media (min-width: 768px) {
+            #auth-status {
+                align-items: flex-start;
+                text-align: left;
+            }
+        }
+        #user-info {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+        @media (min-width: 768px) {
+            #user-info {
+                align-items: flex-start;
+            }
+        }
+        #user-photo {
+            width: 6rem;
+            height: 6rem;
+            border-radius: 9999px;
+            margin-bottom: 0.75rem;
+            border-width: 4px;
+            border-color: #34d399;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        #user-name {
+            font-size: 1.25rem;
+            line-height: 1.75rem;
+            font-weight: 600;
+            color: #6ee7b7;
+        }
+        #user-id {
+            font-size: 0.875rem;
+            line-height: 1.25rem;
+            color: #9ca3af;
+            word-break: break-all;
+            margin-top: 0.25rem;
+        }
+        #google-signin-btn, #signout-btn {
+            padding-top: 0.75rem;
+            padding-bottom: 0.75rem;
+            padding-left: 1.5rem;
+            padding-right: 1.5rem;
+            border-radius: 9999px;
+            font-size: 1.125rem;
+            line-height: 1.75rem;
+            font-weight: 600;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+        #google-signin-btn {
+           color: #000;
+        }
+        #google-signin-btn:hover {
+             box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+        #google-signin-btn svg {
+            width: 1.5rem;
+            height: 1.5rem;
+        }
+        #signout-btn {
+            margin-top: 1rem;
+        }
+        #signout-btn:hover {
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
 
-    /* User Info */
-    #user-info {
-      display: none;
-      flex-direction: column;
-      align-items: center;
-      margin-bottom: 1rem;
-      width: 100%;
-    }
-    @media (min-width: 768px) {
-      #user-info {
-        align-items: flex-start;
-      }
-    }
+        /* Global Chat & User List */
+        #global-chat-btn {
+            width: 100%;
+            background-color: #374151;
+            color: #ffffff;
+            padding: 0.75rem 1rem;
+            border-radius: 0.5rem;
+            margin-bottom: 1rem;
+            transition: background-color 200ms ease;
+            cursor: pointer;
+        }
+        #global-chat-btn:hover {
+            background-color: #4b5563;
+        }
+        #global-chat-btn.selected {
+             background-color: #059669; /* emerald-600 */
+        }
+        #global-chat-btn.selected:hover {
+            background-color: #10B981; /* emerald-500 */
+        }
+        #user-list-container {
+            width: 100%;
+        }
+        #user-list-container h3 {
+            font-size: 1.25rem;
+            line-height: 1.75rem;
+            font-weight: 600;
+            margin-bottom: 0.75rem;
+            color: #6ee7b7;
+        }
+        #user-list {
+            display: flex;
+            flex-direction: column;
+            max-height: 15rem;
+            overflow-y: auto;
+            padding-right: 0.5rem;
+        }
+        /* space-y-2 */
+        #user-list > * + * {
+            margin-top: 0.5rem;
+        }
+        #no-other-users {
+            color: #9ca3af;
+            font-size: 0.875rem;
+            line-height: 1.25rem;
+        }
+        .user-item {
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.5rem;
+            border-radius: 0.5rem;
+            background-color: #374151;
+        }
+        .user-item:hover {
+            background-color: #4b5563;
+        }
+        .user-item.selected {
+            background-color: #10B981;
+            font-weight: 600;
+        }
+        .user-item img {
+            width: 2.5rem;
+            height: 2.5rem;
+            border-radius: 9999px;
+            border-width: 2px;
+            border-color: #6b7285;
+        }
+        .user-item span {
+            font-weight: 500;
+            color: #ffffff;
+        }
+        #sidebar > p {
+            font-size: 0.875rem;
+            line-height: 1.25rem;
+            color: #6b7285;
+            margin-top: auto;
+            text-align: center;
+        }
+        @media (min-width: 768px) {
+            #sidebar > p {
+                text-align: left;
+            }
+        }
 
-    #user-photo {
-      width: 6rem; /* w-24 */
-      height: 6rem; /* h-24 */
-      border-radius: 9999px; /* rounded-full */
-      margin-bottom: 0.75rem;
-      border-width: 4px;
-      border-style: solid;
-      border-color: #34D399; /* emerald-400 */
-      box-shadow: 0 10px 15px -3px rgba(16, 185, 129, 0.7), 0 4px 6px -2px rgba(16, 185, 129, 0.5);
-      object-fit: cover;
-    }
+        /* Chat Panel (Right Panel) */
+        #chat-panel {
+            width: 100%;
+            background-color: #f3f4f6;
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+        @media (min-width: 768px) {
+            #chat-panel {
+                width: 66.666667%;
+            }
+        }
+        #chat-header {
+            font-size: 1.5rem;
+            line-height: 2rem;
+            font-weight: 700;
+            color: #1f2937;
+            margin-bottom: 1rem;
+            text-align: center;
+        }
+        #messages-container {
+            flex: 1 1 0%;
+            overflow-y: auto;
+            padding: 1rem;
+            background-color: #ffffff;
+            border-radius: 0.5rem;
+            box-shadow: inset 0 2px 4px 0 rgba(0, 0, 0, 0.06);
+            margin-bottom: 1rem;
+            display: flex;
+            flex-direction: column;
+        }
+        /* space-y-4 */
+        #messages-container > * + * {
+             margin-top: 1rem;
+        }
+        #loading-messages, #no-messages, #login-prompt {
+            text-align: center;
+            color: #6b7285;
+        }
+        #login-prompt {
+            color: #4b5563;
+            font-weight: 500;
+            font-size: 1.125rem;
+            line-height: 1.75rem;
+        }
+        /* Message Bubbles - generated by JS */
+        .message-bubble {
+            max-width: 75%;
+            display: flex;
+            align-items: flex-start;
+            gap: 0.75rem;
+            padding: 0.75rem;
+            border-radius: 0.75rem;
+            box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+        }
+        .message-bubble.sent {
+            background-color: #d1fae5;
+            align-self: flex-end;
+            flex-direction: row-reverse;
+        }
+        .message-bubble.received {
+            background-color: #e5e7eb;
+            align-self: flex-start;
+        }
+        .message-bubble img {
+            width: 2.5rem;
+            height: 2.5rem;
+            border-radius: 9999px;
+            border-width: 2px;
+            border-color: #d1d5db;
+        }
+        .message-bubble .message-content {
+             display: flex;
+             flex-direction: column;
+        }
+        .message-bubble .message-user-name {
+            font-weight: 600;
+            font-size: 0.875rem;
+            line-height: 1.25rem;
+            color: #374151;
+        }
+        .message-bubble .message-text {
+            color: #1f2937;
+            font-size: 1rem;
+            line-height: 1.5rem;
+        }
+        .message-bubble .message-timestamp {
+            font-size: 0.75rem;
+            line-height: 1rem;
+            color: #6b7285;
+            margin-top: 0.25rem;
+        }
+        /* System/Error messages in chat */
+        .system-message-info {
+            padding: 0.75rem;
+            border-radius: 0.5rem;
+            text-align: center;
+            background-color: #dbeafe;
+            color: #1d4ed8;
+            margin-bottom: 0.5rem;
+        }
+        .system-message-error {
+            padding: 0.75rem;
+            border-radius: 0.5rem;
+            text-align: center;
+            background-color: #fee2e2;
+            color: #b91c1c;
+            margin-bottom: 0.5rem;
+        }
 
-    #user-name {
-      font-size: 1.25rem; /* text-xl */
-      font-weight: 600;
-      color: #6EE7B7; /* emerald-300 */
-      margin: 0;
-    }
 
-    #user-id {
-      font-size: 0.875rem; /* text-sm */
-      color: #9CA3AF; /* gray-400 */
-      margin-top: 0.25rem;
-      word-break: break-all;
-    }
-
-    /* Buttons base styles */
-    button {
-      cursor: pointer;
-      border: none;
-      outline: none;
-      font-weight: 600;
-      font-size: 1.125rem; /* text-lg */
-      border-radius: 9999px; /* rounded-full */
-      box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -2px rgba(0,0,0,0.05);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 0.5rem;
-      transition: all 0.3s ease;
-      user-select: none;
-      padding-top: 0.75rem; /* py-3 */
-      padding-bottom: 0.75rem;
-      padding-left: 1.5rem; /* px-6 */
-      padding-right: 1.5rem;
-    }
-
-    button:disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
-      box-shadow: none;
-    }
-
-    /* btn-primary */
-    .btn-primary {
-      background-image: linear-gradient(to right, #6EE7B7, #34D399);
-      color: black;
-    }
-    .btn-primary:hover {
-      background-image: linear-gradient(to right, #34D399, #10B981);
-      transform: translateY(-0.125rem);
-      box-shadow: 0 10px 20px rgba(52, 211, 153, 0.4);
-    }
-
-    /* btn-secondary */
-    .btn-secondary {
-      background-color: #EF4444; /* red-500 */
-      color: white;
-      margin-top: 1rem;
-    }
-    .btn-secondary:hover {
-      background-color: #DC2626; /* red-700 */
-      transform: translateY(-0.125rem);
-      box-shadow: 0 10px 20px rgba(239, 68, 68, 0.4);
-    }
-
-    /* hidden */
-    .hidden {
-      display: none !important;
-    }
-
-    /* Global Chat Button */
-    #global-chat-btn {
-      width: 100%;
-      background-color: #374151; /* gray-700 */
-      color: white;
-      padding: 0.75rem 1rem; /* py-3 px-4 */
-      border-radius: 0.5rem; /* rounded-lg */
-      margin-bottom: 1rem;
-      transition: background-color 0.2s ease;
-      font-weight: 600;
-      font-size: 1rem;
-      cursor: pointer;
-      user-select: none;
-      border: none;
-      outline: none;
-    }
-    #global-chat-btn:hover {
-      background-color: #4B5563; /* gray-600 */
-    }
-    /* hidden */
-    #global-chat-btn.hidden {
-      display: none !important;
-    }
-
-    /* User List */
-    #user-list-container {
-      width: 100%;
-      display: none;
-    }
-    #user-list-container:not(.hidden) {
-      display: block;
-    }
-    #user-list-container h3 {
-      font-size: 1.25rem; /* text-xl */
-      font-weight: 600;
-      margin-bottom: 0.75rem;
-      color: #6EE7B7; /* emerald-300 */
-    }
-    #user-list {
-      display: flex;
-      flex-direction: column;
-      gap: 0.5rem;
-      max-height: 15rem; /* max-h-60 ~ 240px */
-      overflow-y: auto;
-      padding-right: 0.5rem;
-    }
-    #no-other-users {
-      font-size: 0.875rem;
-      color: #9CA3AF; /* gray-400 */
-      display: none;
-    }
-    #no-other-users.visible {
-      display: block;
-    }
-
-    /* User item */
-    .user-item {
-      display: flex;
-      align-items: center;
-      gap: 0.75rem;
-      padding: 0.5rem;
-      border-radius: 0.5rem; /* rounded-lg */
-      background-color: #374151; /* gray-700 */
-      transition: background-color 0.2s ease;
-      cursor: pointer;
-      user-select: none;
-    }
-    .user-item:hover {
-      background-color: #4B5563; /* gray-600 */
-    }
-    .user-item.selected {
-      background-color: #10B981; /* emerald-500 */
-      font-weight: 600;
-      color: white;
-    }
-    .user-item img {
-      width: 2.5rem; /* w-10 */
-      height: 2.5rem; /* h-10 */
-      border-radius: 9999px; /* rounded-full */
-      border: 2px solid #6B7280; /* gray-500 */
-      object-fit: cover;
-    }
-    .user-item span {
-      font-weight: 500;
-      color: white;
-    }
-
-    /* Chat Panel */
-    #chat-panel {
-      background-color: #F3F4F6; /* gray-100 */
-      padding: 1.5rem; /* p-6 */
-      display: flex;
-      flex-direction: column;
-      position: relative;
-      width: 100%;
-      box-sizing: border-box;
-      flex: 1 1 66.6667%;
-    }
-
-    #chat-header {
-      font-weight: 700;
-      font-size: 1.5rem; /* text-2xl */
-      color: #1F2937; /* gray-800 */
-      margin-bottom: 1rem;
-      text-align: center;
-    }
-
-    /* Messages Container */
-    #messages-container {
-      flex-grow: 1;
-      overflow-y: auto;
-      padding: 1rem; /* p-4 */
-      background-color: white;
-      border-radius: 0.5rem;
-      box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.06);
-      display: flex;
-      flex-direction: column;
-      gap: 1rem; /* space-y-4 */
-      position: relative;
-    }
-
-    /* Custom Scrollbar for messages */
-    #messages-container::-webkit-scrollbar {
-      width: 8px;
-    }
-    #messages-container::-webkit-scrollbar-track {
-      background: #f1f1f1;
-      border-radius: 10px;
-    }
-    #messages-container::-webkit-scrollbar-thumb {
-      background: #888;
-      border-radius: 10px;
-    }
-    #messages-container::-webkit-scrollbar-thumb:hover {
-      background: #555;
-    }
-
-    /* Message bubbles */
-    .message-bubble {
-      max-width: 75%;
-      padding: 0.75rem 1rem;
-      border-radius: 1rem;
-      box-shadow: 0 1px 2px rgba(0,0,0,0.05);
-      display: flex;
-      align-items: flex-start;
-      gap: 0.75rem;
-      font-size: 1rem;
-    }
-    /* Sent messages - align right, light green */
-    .message-bubble.sent {
-      background-color: #DCF8C6; /* light green */
-      align-self: flex-end;
-      border-bottom-right-radius: 0;
-      flex-direction: row-reverse;
-    }
-    /* Received messages - align left, white */
-    .message-bubble.received {
-      background-color: white;
-      align-self: flex-start;
-      border-bottom-left-radius: 0;
-    }
-
-    .message-bubble img {
-      width: 2.5rem; /* w-10 */
-      height: 2.5rem; /* h-10 */
-      border-radius: 9999px;
-      border: 2px solid #D1D5DB; /* gray-300 */
-      object-fit: cover;
-    }
-
-    .message-bubble .flex-col {
-      display: flex;
-      flex-direction: column;
-    }
-    .message-bubble .font-semibold {
-      font-weight: 600;
-      font-size: 0.875rem;
-      color: #374151; /* gray-700 */
-    }
-    .message-bubble p {
-      margin: 0;
-      color: #1F2937; /* gray-800 */
-      font-size: 1rem;
-      line-height: 1.25rem;
-      word-wrap: break-word;
-    }
-    .message-bubble .text-xs {
-      font-size: 0.75rem;
-      color: #6B7280; /* gray-500 */
-      margin-top: 0.25rem;
-    }
-
-    /* Message Input Area */
-    #message-input-area {
-      display: none;
-      gap: 0.75rem;
-    }
-    #message-input-area.visible {
-      display: flex;
-    }
-    #message-input {
-      flex-grow: 1;
-      padding: 1rem;
-      border: 1px solid #D1D5DB; /* gray-300 */
-      border-radius: 9999px;
-      font-size: 1rem;
-      color: #1F2937; /* gray-800 */
-      box-shadow: 0 1px 2px rgba(0,0,0,0.05);
-      outline: none;
-      transition: box-shadow 0.3s ease;
-    }
-    #message-input:focus {
-      border-color: #10B981; /* emerald-500 */
-      box-shadow: 0 0 0 2px #34D399;
-    }
-
-    /* Send Button */
-    #send-message-btn {
-      background-image: linear-gradient(to right, #6EE7B7, #34D399);
-      color: black;
-      padding: 0.75rem 1.5rem;
-      border-radius: 9999px;
-      font-weight: 600;
-      font-size: 1.125rem;
-      box-shadow: 0 10px 15px -3px rgba(16, 185, 129, 0.7), 0 4px 6px -2px rgba(16, 185, 129, 0.5);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 0.5rem;
-      transition: all 0.3s ease;
-      cursor: pointer;
-    }
-    #send-message-btn:hover {
-      background-image: linear-gradient(to right, #34D399, #10B981);
-      transform: translateY(-0.125rem);
-      box-shadow: 0 10px 20px rgba(52, 211, 153, 0.4);
-    }
-
-    #send-message-btn svg {
-      width: 1.25rem;
-      height: 1.25rem;
-      transform: rotate(45deg);
-      margin-top: -0.125rem;
-      stroke: currentColor;
-    }
-
-    /* Messages loading, no messages and login prompt styles */
-    #loading-messages,
-    #no-messages,
-    #login-prompt {
-      font-size: 1rem;
-      color: #6B7280; /* gray-500 */
-      text-align: center;
-      width: 100%;
-    }
-    #no-messages.hidden,
-    #loading-messages.hidden,
-    #login-prompt.hidden {
-      display: none;
-    }
-
-    /* Text for powered by footer */
-    #sidebar p {
-      font-size: 0.875rem;
-      color: #6B7280;
-      margin-top: auto;
-      text-align: center;
-      width: 100%;
-    }
-    @media (min-width: 768px) {
-      #sidebar p {
-        text-align: left;
-      }
-    }
-  </style>
+        /* Message Input Area */
+        #message-input-area {
+            display: flex;
+            gap: 0.75rem;
+        }
+        #message-input {
+            flex: 1 1 0%;
+            padding: 1rem;
+            border: 1px solid #d1d5db;
+            border-radius: 9999px;
+            color: #1f2937;
+            box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+            outline: 2px solid transparent;
+            outline-offset: 2px;
+        }
+        #message-input:focus {
+            --tw-ring-color: #10b981;
+            --tw-ring-shadow: 0 0 0 2px var(--tw-ring-color);
+            box-shadow: var(--tw-ring-shadow);
+            border-color: #10b981;
+        }
+        #send-message-btn {
+            padding: 0.75rem 1.5rem;
+            border-radius: 9999px;
+            font-size: 1.125rem;
+            line-height: 1.75rem;
+            font-weight: 600;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+        #send-message-btn:hover {
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+        #send-message-btn svg {
+            width: 1.25rem;
+            height: 1.25rem;
+            transform: rotate(45deg);
+            margin-top: -0.25rem;
+        }
+    </style>
 </head>
 <body>
-  <div id="app">
-    <!-- Sidebar -->
-    <div id="sidebar">
-      <div>
-        <h1>Chat App</h1>
-        <div id="auth-status">
-          <div id="user-info">
-            <img id="user-photo" src="https://placehold.co/100x100/A0AEC0/FFFFFF?text=User" alt="User Photo" />
-            <p id="user-name"></p>
-            <p id="user-id"></p>
-          </div>
-          <button id="google-signin-btn" class="btn-primary" type="button" aria-label="Sign in with Google">
-            <svg viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg" width="24" height="24">
-              <path d="M12.0003 12.7216C15.0003 12.7216 16.5003 10.7216 16.5003 8.72161C16.5003 6.72161 15.0003 4.72161 12.0003 4.72161C9.0003 4.72161 7.5003 6.72161 7.5003 8.72161C7.5003 10.7216 9.0003 12.7216 12.0003 12.7216ZM12.0003 0.721609C18.0003 0.721609 21.0003 4.72161 21.0003 8.72161C21.0003 12.7216 18.0003 16.7216 12.0003 16.7216C6.0003 16.7216 3.0003 12.7216 3.0003 8.72161C3.0003 4.72161 6.0003 0.721609 12.0003 0.721609ZM12.0003 18.7216C7.0003 18.7216 3.0003 20.7216 3.0003 22.7216H21.0003C21.0003 20.7216 17.0003 18.7216 12.0003 18.7216Z" fill="#000000"/>
-            </svg>
-            Sign in with Google
-          </button>
-          <button id="signout-btn" class="btn-secondary hidden" type="button">Sign Out</button>
+    <div id="app">
+        <div id="sidebar">
+            <div>
+                <h1>Chat App</h1>
+                <div id="auth-status">
+                    <div id="user-info" class="hidden">
+                        <img id="user-photo" src="https://placehold.co/100x100/A0AEC0/FFFFFF?text=User" alt="User Photo">
+                        <p id="user-name"></p>
+                        <p id="user-id"></p>
+                    </div>
+                    <button id="google-signin-btn" class="btn-primary">
+                        <svg viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M12.0003 12.7216C15.0003 12.7216 16.5003 10.7216 16.5003 8.72161C16.5003 6.72161 15.0003 4.72161 12.0003 4.72161C9.0003 4.72161 7.5003 6.72161 7.5003 8.72161C7.5003 10.7216 9.0003 12.7216 12.0003 12.7216ZM12.0003 0.721609C18.0003 0.721609 21.0003 4.72161 21.0003 8.72161C21.0003 12.7216 18.0003 16.7216 12.0003 16.7216C6.0003 16.7216 3.0003 12.7216 3.0003 8.72161C3.0003 4.72161 6.0003 0.721609 12.0003 0.721609ZM12.0003 18.7216C7.0003 18.7216 3.0003 20.7216 3.0003 22.7216H21.0003C21.0003 20.7216 17.0003 18.7216 12.0003 18.7216Z" fill="#000000"/>
+                        </svg>
+                        Sign in with Google
+                    </button>
+                    <button id="signout-btn" class="btn-secondary hidden">
+                        Sign Out
+                    </button>
+                </div>
+
+                <button id="global-chat-btn" class="hidden">
+                    Global Chat
+                </button>
+
+                <div id="user-list-container" class="hidden">
+                    <h3>Other Users</h3>
+                    <div id="user-list" class="chat-messages">
+                        <p id="no-other-users" class="hidden">No other users signed in yet.</p>
+                    </div>
+                </div>
+            </div>
+            <p>
+                Powered by Firebase & Google
+            </p>
         </div>
 
-        <button id="global-chat-btn" class="hidden" type="button">Global Chat</button>
+        <div id="chat-panel">
+            <h2 id="chat-header">Global Chat</h2>
 
-        <div id="user-list-container" class="hidden">
-          <h3>Other Users</h3>
-          <div id="user-list"></div>
-          <p id="no-other-users">No other users online.</p>
+            <div id="messages-container" class="chat-messages">
+                <div id="loading-messages">Loading messages...</div>
+                <div id="no-messages" class="hidden">No messages yet. Be the first to say hi!</div>
+                <div id="login-prompt" class="hidden">
+                    Please sign in to start chatting!
+                </div>
+            </div>
+
+            <div id="message-input-area" class="hidden">
+                <input type="text" id="message-input" placeholder="Type your message...">
+                <button id="send-message-btn" class="btn-primary">
+                    Send
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path>
+                    </svg>
+                </button>
+            </div>
         </div>
-      </div>
-      <p>Powered by Firebase</p>
     </div>
 
-    <!-- Chat Panel -->
-    <div id="chat-panel">
-      <h2 id="chat-header">Welcome to Chat</h2>
-
-      <div id="loading-messages">Loading messages...</div>
-      <div id="no-messages" class="hidden">No messages yet.</div>
-      <div id="login-prompt" class="hidden">Please sign in to start chatting.</div>
-
-      <div id="messages-container"></div>
-
-      <form id="message-input-area" class="hidden" aria-label="Send message form">
-        <input
-          type="text"
-          id="message-input"
-          placeholder="Type a message"
-          aria-label="Message input"
-          autocomplete="off"
-          maxlength="500"
-          required
-        />
-        <button id="send-message-btn" type="submit" aria-label="Send message">
-          <svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
-            <line x1="22" y1="2" x2="11" y2="13"></line>
-            <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
-          </svg>
-          Send
-        </button>
-      </form>
-    </div>
-  </div>
-
-  <!-- Firebase and App JS -->
-  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
-  <!-- Firebase SDKs -->
     <script type="module">
         // Import the functions you need from the SDKs you need
         import { initializeApp } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js";
@@ -542,9 +514,6 @@
         import { getFirestore, collection, addDoc, serverTimestamp, query, orderBy, onSnapshot, doc, setDoc } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js";
 
         // Your web app's Firebase configuration - DIRECTLY EMBEDDED
-        // Ensure this matches your Firebase project's configuration exactly.
-        // For Google Sign-In to work, you MUST enable the Google provider in your Firebase project's
-        // Authentication -> Sign-in method settings, and add the Canvas preview URL to Authorized Domains.
         const firebaseConfig = {
             apiKey: "AIzaSyBNPhvebws_HdY0FXdAXclRGF4wVV0u41Y",
             authDomain: "g-c-1-2eef2.firebaseapp.com",
@@ -555,10 +524,8 @@
             measurementId: "G-LRFMSJCHT7"
         };
 
-        // Use the projectId from your firebaseConfig for the Firestore path
         const projectSpecificId = firebaseConfig.projectId;
 
-        // Initialize Firebase
         let app, auth, db;
         try {
             app = initializeApp(firebaseConfig);
@@ -567,18 +534,16 @@
             console.log("Firebase initialized successfully with provided config.");
         } catch (e) {
             console.error("Failed to initialize Firebase:", e);
-            // Display a user-friendly error message if Firebase init fails
             document.getElementById('app').innerHTML = `
-                <div class="text-center p-8 text-red-700">
-                    <h2 class="text-2xl font-bold mb-4">Application Error</h2>
+                <div style="text-align: center; padding: 2rem; color: #b91c1c;">
+                    <h2 style="font-size: 1.5rem; font-weight: 700; margin-bottom: 1rem;">Application Error</h2>
                     <p>Failed to load the chat application. Please ensure Firebase is correctly configured.</p>
-                    <p class="text-sm mt-2">Error details: ${e.message}</p>
+                    <p style="font-size: 0.875rem; margin-top: 0.5rem;">Error details: ${e.message}</p>
                 </div>
             `;
-            throw e; // Stop further execution if Firebase isn't initialized
+            throw e;
         }
 
-        // UI Elements
         const googleSignInBtn = document.getElementById('google-signin-btn');
         const signoutBtn = document.getElementById('signout-btn');
         const userInfoDiv = document.getElementById('user-info');
@@ -598,28 +563,25 @@
         const userListDiv = document.getElementById('user-list');
         const noOtherUsers = document.getElementById('no-other-users');
 
-        let currentUser = null; // Stores the current authenticated user
-        let currentChatPartnerId = null; // Stores the UID of the user currently being chatted with (for 1-on-1)
-        let currentChatRoomId = 'global_chat'; // 'global_chat' or a specific chatRoomId (e.g., 'uid1_uid2')
-        let unsubscribeMessages = null; // To store the unsubscribe function for messages
-        let unsubscribeUsers = null; // To store the unsubscribe function for user list
+        let currentUser = null;
+        let currentChatPartnerId = null;
+        let currentChatRoomId = 'global_chat';
+        let unsubscribeMessages = null;
+        let unsubscribeUsers = null;
 
-        // Function to scroll chat to the bottom
         function scrollToBottom() {
             messagesContainer.scrollTop = messagesContainer.scrollHeight;
         }
 
-        // Function to display a message (for errors or info) instead of alert()
         function showMessage(message, type = 'info') {
-            console.log(`App Message (${type}):`, message); // Log to console for debugging
+            console.log(`App Message (${type}):`, message);
             const messageDiv = document.createElement('div');
-            messageDiv.className = `p-3 rounded-lg text-center ${type === 'error' ? 'bg-red-100 text-red-700' : 'bg-blue-100 text-blue-700'} mb-2`;
+            messageDiv.className = type === 'error' ? 'system-message-error' : 'system-message-info';
             messageDiv.textContent = message;
             messagesContainer.appendChild(messageDiv);
-            scrollToBottom(); // Scroll to show the message
+            scrollToBottom();
         }
 
-        // Handle Google Sign-In
         googleSignInBtn.addEventListener('click', async () => {
             console.log("Google Sign-In button clicked.");
             const provider = new GoogleAuthProvider();
@@ -638,7 +600,6 @@
             }
         });
 
-        // Handle Sign-Out
         signoutBtn.addEventListener('click', async () => {
             console.log("Sign-Out button clicked.");
             try {
@@ -650,7 +611,6 @@
             }
         });
 
-        // Send Message Function
         sendMessageBtn.addEventListener('click', async () => {
             const text = messageInput.value.trim();
             if (!currentUser) {
@@ -676,9 +636,9 @@
                     userId: currentUser.uid,
                     userName: currentUser.displayName || 'Anonymous',
                     userPhoto: currentUser.photoURL || 'https://placehold.co/40x40/A0AEC0/FFFFFF?text=?',
-                    timestamp: serverTimestamp() // Use server timestamp for consistent ordering
+                    timestamp: serverTimestamp()
                 });
-                messageInput.value = ''; // Clear input field
+                messageInput.value = '';
                 console.log("Message sent successfully.");
             } catch (error) {
                 console.error("Error sending message:", error);
@@ -686,17 +646,15 @@
             }
         });
 
-        // Allow sending message with Enter key
         messageInput.addEventListener('keypress', (e) => {
             if (e.key === 'Enter') {
                 sendMessageBtn.click();
             }
         });
 
-        // Function to switch chat
         function switchChat(chatType, targetId = null, targetName = null) {
             if (unsubscribeMessages) {
-                unsubscribeMessages(); // Unsubscribe from current chat listener
+                unsubscribeMessages();
                 unsubscribeMessages = null;
             }
 
@@ -704,17 +662,14 @@
                 currentChatRoomId = 'global_chat';
                 currentChatPartnerId = null;
                 chatHeader.textContent = 'Global Chat';
-                // Highlight global chat button, de-highlight user list items
-                globalChatBtn.classList.add('bg-emerald-600', 'hover:bg-emerald-500');
+                globalChatBtn.classList.add('selected');
                 document.querySelectorAll('.user-item').forEach(item => item.classList.remove('selected'));
             } else if (chatType === 'private' && targetId && currentUser) {
-                // Ensure chatRoomId is consistent regardless of who initiates
                 const uids = [currentUser.uid, targetId].sort();
                 currentChatRoomId = `${uids[0]}_${uids[1]}`;
                 currentChatPartnerId = targetId;
                 chatHeader.textContent = `Chatting with ${targetName}`;
-                // De-highlight global chat button, highlight selected user
-                globalChatBtn.classList.remove('bg-emerald-600', 'hover:bg-emerald-500');
+                globalChatBtn.classList.remove('selected');
                 document.querySelectorAll('.user-item').forEach(item => {
                     item.classList.remove('selected');
                     if (item.dataset.uid === targetId) {
@@ -725,12 +680,11 @@
                 console.warn("Invalid chat switch attempt.");
                 return;
             }
-            setupMessageListener(); // Start new listener for the selected chat
+            setupMessageListener();
         }
 
         globalChatBtn.addEventListener('click', () => switchChat('global'));
 
-        // Setup real-time message listener
         function setupMessageListener() {
             if (!db || !currentUser) {
                 console.warn("Firestore or current user not available, cannot set up message listener.");
@@ -747,7 +701,7 @@
 
             const q = query(collection(db, messagesCollectionPath), orderBy('timestamp', 'asc'));
 
-            messagesContainer.innerHTML = ''; // Clear previous messages
+            messagesContainer.innerHTML = '';
             messagesContainer.appendChild(loadingMessages);
             loadingMessages.classList.remove('hidden');
             noMessages.classList.add('hidden');
@@ -763,10 +717,7 @@
                 noMessages.classList.add('hidden');
                 console.log(`Received ${snapshot.docChanges().length} message changes for ${currentChatRoomId}.`);
 
-                let shouldScroll = false;
-                if (messagesContainer.scrollHeight - messagesContainer.clientHeight <= messagesContainer.scrollTop + 20) {
-                    shouldScroll = true;
-                }
+                let shouldScroll = messagesContainer.scrollHeight - messagesContainer.clientHeight <= messagesContainer.scrollTop + 20;
 
                 snapshot.docChanges().forEach(change => {
                     const message = change.doc.data();
@@ -776,33 +727,32 @@
                         const messageDiv = document.createElement('div');
                         messageDiv.id = `msg-${messageId}`;
                         const isSentByCurrentUser = currentUser && message.userId === currentUser.uid;
-                        messageDiv.className = `flex items-start gap-3 p-3 rounded-xl message-bubble shadow-sm ${isSentByCurrentUser ? 'bg-emerald-100 self-end flex-row-reverse' : 'bg-gray-200 self-start'}`;
+                        
+                        messageDiv.className = `message-bubble ${isSentByCurrentUser ? 'sent' : 'received'}`;
 
                         const photoUrl = message.userPhoto || 'https://placehold.co/40x40/A0AEC0/FFFFFF?text=?';
                         const displayName = message.userName || 'Anonymous';
 
                         messageDiv.innerHTML = `
-                            <img src="${photoUrl}" alt="${displayName}" class="w-10 h-10 rounded-full border-2 border-gray-300">
-                            <div class="flex flex-col">
-                                <span class="font-semibold text-sm text-gray-700">${displayName}</span>
-                                <p class="text-gray-800 text-base">${message.text}</p>
-                                <span class="text-xs text-gray-500 mt-1">${message.timestamp ? new Date(message.timestamp.toDate()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Sending...'}</span>
+                            <img src="${photoUrl}" alt="${displayName}">
+                            <div class="message-content">
+                                <span class="message-user-name">${displayName}</span>
+                                <p class="message-text">${message.text}</p>
+                                <span class="message-timestamp">${message.timestamp ? new Date(message.timestamp.toDate()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Sending...'}</span>
                             </div>
                         `;
                         messagesContainer.appendChild(messageDiv);
                     } else if (change.type === 'modified') {
                         const existingDiv = document.getElementById(`msg-${messageId}`);
                         if (existingDiv) {
-                            const timestampSpan = existingDiv.querySelector('.text-xs');
+                            const timestampSpan = existingDiv.querySelector('.message-timestamp');
                             if (timestampSpan && message.timestamp) {
                                 timestampSpan.textContent = new Date(message.timestamp.toDate()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
                             }
                         }
                     } else if (change.type === 'removed') {
                         const existingDiv = document.getElementById(`msg-${messageId}`);
-                        if (existingDiv) {
-                            existingDiv.remove();
-                        }
+                        if (existingDiv) existingDiv.remove();
                     }
                 });
 
@@ -816,68 +766,57 @@
             });
         }
 
-        // Setup real-time user list listener
         function setupUserListListener() {
             if (!db) {
                 console.warn("Firestore not available, cannot set up user list listener.");
                 return;
             }
-
             if (unsubscribeUsers) {
-                unsubscribeUsers(); // Unsubscribe from previous listener if any
+                unsubscribeUsers();
                 unsubscribeUsers = null;
             }
 
             console.log("Setting up user list listener...");
             const usersRef = collection(db, `artifacts/${projectSpecificId}/public/data/user_profiles`);
-            const q = query(usersRef, orderBy('userName', 'asc')); // Order by name for display
+            const q = query(usersRef, orderBy('userName', 'asc'));
 
-            userListDiv.innerHTML = ''; // Clear previous user list
-            noOtherUsers.classList.add('hidden'); // Hide "no other users" initially
+            userListDiv.innerHTML = '';
+            noOtherUsers.classList.add('hidden');
 
             unsubscribeUsers = onSnapshot(q, (snapshot) => {
-                userListDiv.innerHTML = ''; // Clear and re-render to handle removals/updates easily
+                userListDiv.innerHTML = '';
                 let otherUsersExist = false;
 
                 snapshot.forEach(docSnap => {
                     const userData = docSnap.data();
                     const uid = docSnap.id;
 
-                    if (uid === currentUser.uid) {
-                        // Don't list the current user in the 'Other Users' list
-                        return;
-                    }
+                    if (uid === currentUser.uid) return;
 
                     otherUsersExist = true;
                     const userItemDiv = document.createElement('div');
-                    userItemDiv.className = `user-item flex items-center gap-3 p-2 rounded-lg bg-gray-700 hover:bg-gray-600 transition-colors duration-200`;
-                    userItemDiv.dataset.uid = uid; // Store UID for easy access
-                    userItemDiv.dataset.name = userData.userName || 'Anonymous'; // Store name
+                    userItemDiv.className = 'user-item';
+                    userItemDiv.dataset.uid = uid;
+                    userItemDiv.dataset.name = userData.userName || 'Anonymous';
 
                     userItemDiv.innerHTML = `
-                        <img src="${userData.userPhoto || 'https://placehold.co/40x40/A0AEC0/FFFFFF?text=?'}" alt="${userData.userName}" class="w-10 h-10 rounded-full border-2 border-gray-500">
-                        <span class="font-medium text-white">${userData.userName || 'Anonymous User'}</span>
+                        <img src="${userData.userPhoto || 'https://placehold.co/40x40/A0AEC0/FFFFFF?text=?'}" alt="${userData.userName}">
+                        <span>${userData.userName || 'Anonymous User'}</span>
                     `;
                     userListDiv.appendChild(userItemDiv);
 
-                    // Add click listener to switch to private chat
                     userItemDiv.addEventListener('click', () => {
                         switchChat('private', uid, userData.userName);
                     });
                 });
 
-                if (!otherUsersExist) {
-                    noOtherUsers.classList.remove('hidden');
-                } else {
-                    noOtherUsers.classList.add('hidden');
-                }
+                noOtherUsers.classList.toggle('hidden', otherUsersExist);
             }, (error) => {
                 console.error("Error listening to user list:", error);
                 showMessage(`Failed to load user list: ${error.message}`, 'error');
             });
         }
 
-        // Listen for authentication state changes
         onAuthStateChanged(auth, async (user) => {
             currentUser = user;
             console.log("Auth state changed. User:", user ? user.uid : "Signed Out");
@@ -894,30 +833,27 @@
 
                 userPhotoImg.src = user.photoURL || 'https://placehold.co/100x100/A0AEC0/FFFFFF?text=User';
                 userNameP.textContent = user.displayName || 'Anonymous User';
-                userIdP.textContent = `ID: ${user.uid}`; // Display the full user ID
+                userIdP.textContent = `ID: ${user.uid}`;
 
-                // Save/update user profile in Firestore
                 try {
                     await setDoc(doc(db, `artifacts/${projectSpecificId}/public/data/user_profiles`, user.uid), {
                         userName: user.displayName || 'Anonymous',
                         userPhoto: user.photoURL || 'https://placehold.co/40x40/A0AEC0/FFFFFF?text=?',
                         lastSeen: serverTimestamp()
-                    }, { merge: true }); // Use merge to only update specified fields
+                    }, { merge: true });
                     console.log("User profile updated/created in Firestore.");
                 } catch (profileError) {
                     console.error("Error saving user profile:", profileError);
                     showMessage(`Failed to save user profile: ${profileError.message}`, 'error');
                 }
 
-                // Start listening for messages (default to global chat) and user list
                 if (db) {
-                    switchChat('global'); // Default to global chat on login
+                    switchChat('global');
                     setupUserListListener();
                 } else {
                     console.error("Firestore DB not initialized, cannot set up listeners.");
                     showMessage("Error: Chat service not available. Please refresh.", 'error');
                 }
-
             } else {
                 // User is signed out
                 userInfoDiv.classList.add('hidden');
@@ -928,15 +864,13 @@
                 globalChatBtn.classList.add('hidden');
                 userListContainer.classList.add('hidden');
 
-                // Clear messages and show login prompt
                 messagesContainer.innerHTML = '';
                 messagesContainer.appendChild(loginPrompt);
                 loadingMessages.classList.add('hidden');
                 noMessages.classList.add('hidden');
-                userListDiv.innerHTML = ''; // Clear user list
-                noOtherUsers.classList.remove('hidden'); // Show no other users message
+                userListDiv.innerHTML = '';
+                noOtherUsers.classList.remove('hidden');
 
-                // Unsubscribe from all listeners
                 if (unsubscribeMessages) {
                     unsubscribeMessages();
                     unsubscribeMessages = null;
@@ -950,8 +884,6 @@
             }
         });
 
-        // This function is now simplified to only log the state,
-        // relying on onAuthStateChanged and explicit Google Sign-In button clicks.
         async function authenticateUser() {
             if (auth.currentUser) {
                 console.log("User already authenticated, skipping initial auth check.");
@@ -960,11 +892,8 @@
             console.log("No current user detected. Please use the 'Sign in with Google' button.");
         }
 
-        // Initialize authentication on window load
         window.onload = authenticateUser;
 
     </script>
-
-  
 </body>
 </html>
