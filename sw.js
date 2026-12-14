@@ -1,0 +1,35 @@
+/* Network-first service worker: always fresh when online, app shell available offline. */
+const CACHE = "codeen-shell-v2";
+const SHELL = [
+  "./", "index.html", "manifest.json", "favicon.ico",
+  "css/base.css", "css/layout.css", "css/messages.css", "css/features.css",
+  "js/main.js", "js/config.js", "js/firebase.js", "js/state.js", "js/store.js", "js/utils.js", "js/icons.js",
+  "js/ui.js", "js/emoji.js", "js/auth.js", "js/users.js", "js/rooms.js", "js/chat.js", "js/messages.js",
+  "js/composer.js", "js/sidebar.js", "js/header.js", "js/settings.js", "js/notifications.js",
+  "js/stickers.js", "js/gif.js", "js/picker.js", "js/blocks.js", "js/profile.js", "js/avatar-crop.js",
+];
+
+self.addEventListener("install", (e) => {
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()).catch(() => self.skipWaiting()));
+});
+
+self.addEventListener("activate", (e) => {
+  e.waitUntil(
+    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim()),
+  );
+});
+
+self.addEventListener("fetch", (e) => {
+  const req = e.request;
+  const url = new URL(req.url);
+  if (req.method !== "GET" || url.origin !== location.origin) return; // never touch Firebase / Google traffic
+  e.respondWith(
+    fetch(req)
+      .then((res) => {
+        if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
+        return res;
+      })
+      .catch(() => caches.match(req).then((hit) => hit || (req.mode === "navigate" ? caches.match("index.html") : Response.error()))),
+  );
+});
