@@ -1,0 +1,270 @@
+import {
+  db, collection, doc, addDoc, setDoc, updateDoc, deleteDoc, getDocs, query, where, orderBy, limit,
+  startAfter, onSnapshot, serverTimestamp, arrayUnion, arrayRemove, FieldPath,
+} from "./firebase.js";
+import { PATHS, GLOBAL_ROOM, LIMITS } from "./config.js";
+import { state, emit, roomIdFor } from "./state.js";
+import { toMs, firebaseErrorMessage } from "./utils.js";
+import { toast } from "./ui.js";
+
+/* ---------- Module state ---------- */
+const messages = new Map();
+let unsubMessages = null;
+let unsubTyping = null;
+let cursorDoc = null;
+let hasMore = false;
+let loadingOlder = false;
+let loaded = false;
+let gen = 0;
+let lastSendAt = 0;
+let typingDocs = [];
+let typingTicker = null;
+let typingTimer = null;
+let typingActive = false;
+let lastTypingWrite = 0;
+
+export const isLoaded = () => loaded;
+export const canLoadOlder = () => hasMore;
+export const isLoadingOlder = () => loadingOlder;
+export const getMessage = (id) => messages.get(id);
+export const getMessages = () =>
+  [...messages.values()].sort((a, b) => a.ts - b.ts || a.id.localeCompare(b.id));
+
+const messagesPath = (roomId = state.active.roomId) =>
+  roomId === GLOBAL_ROOM ? PATHS.globalMessages : PATHS.roomMessages(roomId);
+const messageRef = (id) => doc(db, messagesPath(), id);
+
+function normalize(d) {
+  const x = d.data({ serverTimestamps: "estimate" });
+  return {
+    id: d.id,
+    text: typeof x.text === "string" ? x.text : "",
+    userId: x.userId,
+    userName: x.userName || "Anonymous",
+    userPhoto: x.userPhoto || "",
+    ts: toMs(x.timestamp) || Date.now(),
+    pending: d.metadata.hasPendingWrites,
+    edited: !!x.edited,
+    deleted: !!x.deleted,
+    image: typeof x.image === "string" && x.image.startsWith("data:image/") ? x.image : "",
+    replyTo: x.replyTo && typeof x.replyTo === "object" ? x.replyTo : null,
+    reactions: x.reactions && typeof x.reactions === "object" ? x.reactions : {},
+  };
+}
+
+const snippet = (t, n = 100) => (t.length > n ? t.slice(0, n - 1) + "…" : t);
+
+/* ---------- Open / close ---------- */
+export function openChat({ type = "global", partnerId = null } = {}) {
+  const uid = state.user?.uid;
+  if (!uid) return;
+  teardownChat();
+  const roomId = type === "dm" ? roomIdFor(uid, partnerId) : GLOBAL_ROOM;
+  state.active = { type, roomId, partnerId: type === "dm" ? partnerId : null };
+  messages.clear();
+  cursorDoc = null; hasMore = false; loaded = false; loadingOlder = false;
+  const myGen = ++gen;
+  emit("chat-changed", state.active);
+
+  const q = query(collection(db, messagesPath(roomId)), orderBy("timestamp", "desc"), limit(LIMITS.pageSize));
+  let first = true;
+  unsubMessages = onSnapshot(q, { includeMetadataChanges: true }, (snap) => {
+    if (myGen !== gen) return;
+    snap.docs.forEach((d) => messages.set(d.id, normalize(d)));
+    if (first) {
+      first = false;
+      loaded = true;
+      hasMore = snap.size >= LIMITS.pageSize;
+      cursorDoc = snap.docs[snap.docs.length - 1] || null;
+      emit("messages", { reason: "initial" });
+      return;
+    }
+    snap.docChanges().forEach((ch) => {
+      if (ch.type !== "added") return;
+      const m = messages.get(ch.doc.id);
+      if (m && !m.pending && m.userId !== uid) emit("incoming-active", m);
+    });
+    emit("messages", { reason: "update" });
+  }, (err) => {
+    console.error("messages listener", err);
+    loaded = true;
+    toast(`Couldn't load messages: ${firebaseErrorMessage(err)}`, "error", 7000);
+    emit("messages", { reason: "error" });
+  });
+
+  // typing indicators
+  typingDocs = [];
+  unsubTyping = onSnapshot(
+    query(collection(db, PATHS.typing), where("roomId", "==", roomId)),
+    (snap) => {
+      if (myGen !== gen) return;
+      typingDocs = snap.docs.map((d) => {
+        const x = d.data({ serverTimestamps: "estimate" });
+        return { userId: x.userId, userName: x.userName || "Someone", at: toMs(x.at) };
+      });
+      publishTyping();
+    },
+    () => { /* typing is best-effort */ },
+  );
+  typingTicker = setInterval(publishTyping, 2000);
+}
+
+export function teardownChat() {
+  stopTyping();
+  unsubMessages?.(); unsubTyping?.();
+  unsubMessages = unsubTyping = null;
+  clearInterval(typingTicker);
+  typingTicker = null;
+  typingDocs = [];
+  gen++;
+}
+
+export async function loadOlder() {
+  if (!hasMore || loadingOlder || !cursorDoc) return;
+  const myGen = gen;
+  loadingOlder = true;
+  emit("messages", { reason: "loading-older" });
+  try {
+    const snap = await getDocs(query(
+      collection(db, messagesPath()), orderBy("timestamp", "desc"), startAfter(cursorDoc), limit(LIMITS.olderPageSize),
+    ));
+    if (myGen !== gen) return;
+    snap.docs.forEach((d) => messages.set(d.id, normalize(d)));
+    if (snap.docs.length) cursorDoc = snap.docs[snap.docs.length - 1];
+    hasMore = snap.size >= LIMITS.olderPageSize;
+  } catch (err) {
+    toast(`Couldn't load older messages: ${firebaseErrorMessage(err)}`, "error");
+  } finally {
+    loadingOlder = false;
+    emit("messages", { reason: "older" });
+  }
+}
+
+/* ---------- Writes ---------- */
+function author() {
+  const uid = state.user.uid;
+  const p = state.users.get(uid) || state.profile || {};
+  return {
+    userId: uid,
+    userName: p.userName || state.user.displayName || "Anonymous",
+    userPhoto: p.userPhoto || "",
+  };
+}
+
+/** Fire-and-forget (works offline): returns false if blocked by validation/throttle. */
+export function sendMessage({ text = "", image = "", replyTo = null }) {
+  if (!state.user) return false;
+  text = text.trim();
+  if (!text && !image) return false;
+  if (text.length > LIMITS.messageLength) {
+    toast(`Messages are limited to ${LIMITS.messageLength} characters.`, "error");
+    return false;
+  }
+  const now = Date.now();
+  if (now - lastSendAt < LIMITS.sendCooldownMs) return false;
+  lastSendAt = now;
+
+  const me = author();
+  const payload = { text, ...me, timestamp: serverTimestamp() };
+  if (image) payload.image = image;
+  if (replyTo) {
+    payload.replyTo = {
+      id: replyTo.id,
+      userId: replyTo.userId,
+      userName: replyTo.userName,
+      text: snippet(replyTo.deleted ? "" : replyTo.text),
+      hasImage: !!replyTo.image,
+    };
+  }
+  const { roomId, type, partnerId } = state.active;
+  addDoc(collection(db, messagesPath(roomId)), payload).catch((err) => {
+    toast(`Message failed: ${firebaseErrorMessage(err)}`, "error", 6000);
+  });
+  if (type === "dm") {
+    setDoc(doc(db, PATHS.rooms, roomId), {
+      participants: [me.userId, partnerId].sort(),
+      lastMessage: snippet(text || "📷 Photo", 80),
+      lastMessageAt: serverTimestamp(),
+      lastSenderId: me.userId,
+      reads: { [me.userId]: serverTimestamp() },
+    }, { merge: true }).catch((err) => console.warn("room update failed", err));
+  }
+  stopTyping();
+  emit("sent");
+  return true;
+}
+
+export async function editMessage(id, text) {
+  text = text.trim();
+  const m = messages.get(id);
+  if (!m || m.userId !== state.user.uid) return false;
+  if (!text && !m.image) return false;
+  if (text === m.text) return true;
+  try {
+    await updateDoc(messageRef(id), { text, edited: true, editedAt: serverTimestamp() });
+    return true;
+  } catch (err) {
+    toast(`Edit failed: ${firebaseErrorMessage(err)}`, "error");
+    return false;
+  }
+}
+
+export async function deleteMessage(id) {
+  const m = messages.get(id);
+  if (!m || m.userId !== state.user.uid) return;
+  try {
+    await updateDoc(messageRef(id), { deleted: true, text: "", image: "", edited: false });
+  } catch (err) {
+    toast(`Delete failed: ${firebaseErrorMessage(err)}`, "error");
+  }
+}
+
+export async function toggleReaction(id, emoji) {
+  const m = messages.get(id);
+  const uid = state.user?.uid;
+  if (!m || !uid || m.deleted) return;
+  const has = (m.reactions[emoji] || []).includes(uid);
+  // optimistic local update for snappy UI
+  const list = new Set(m.reactions[emoji] || []);
+  has ? list.delete(uid) : list.add(uid);
+  m.reactions = { ...m.reactions, [emoji]: [...list] };
+  emit("messages", { reason: "reaction" });
+  try {
+    await updateDoc(messageRef(id), new FieldPath("reactions", emoji), has ? arrayRemove(uid) : arrayUnion(uid));
+  } catch (err) {
+    toast(`Reaction failed: ${firebaseErrorMessage(err)}`, "error");
+  }
+}
+
+/* ---------- Typing ---------- */
+const typingRef = () => doc(db, PATHS.typing, `${state.active.roomId}__${state.user.uid}`);
+
+export function notifyTyping() {
+  if (!state.user) return;
+  const now = Date.now();
+  if (now - lastTypingWrite > LIMITS.typingThrottleMs) {
+    lastTypingWrite = now;
+    typingActive = true;
+    setDoc(typingRef(), {
+      roomId: state.active.roomId, userId: state.user.uid, userName: author().userName, at: serverTimestamp(),
+    }).catch(() => {});
+  }
+  clearTimeout(typingTimer);
+  typingTimer = setTimeout(stopTyping, 4500);
+}
+
+export function stopTyping() {
+  clearTimeout(typingTimer);
+  if (!typingActive || !state.user) return;
+  typingActive = false;
+  lastTypingWrite = 0;
+  deleteDoc(typingRef()).catch(() => {});
+}
+
+function publishTyping() {
+  const now = Date.now();
+  const names = typingDocs
+    .filter((t) => t.userId !== state.user?.uid && now - t.at < LIMITS.typingExpireMs)
+    .map((t) => t.userName);
+  emit("typing", names);
+}
