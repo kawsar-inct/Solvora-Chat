@@ -1,0 +1,21 @@
+/* Extra colour themes (Light and Dark live in base.css). Each only re-defines the design tokens. */
+:root[data-theme="midnight"] { --bg: #070b17; --surface: #0d1426; --surface-2: #131c33; --surface-3: #1b2745; --border: rgba(160, 185, 255, .11); --text: #e6ecfb; --muted: #8a97b8; --bubble: #18223c; --shadow: 0 10px 30px rgba(0, 0, 0, .5); --overlay: rgba(3, 6, 16, .72); color-scheme: dark; }
+:root[data-theme="dusk"]     { --bg: #130d1f; --surface: #1a1228; --surface-2: #221836; --surface-3: #2d2147; --border: rgba(200, 170, 255, .11); --text: #efe9fa; --muted: #9a8db5; --bubble: #261b3d; --shadow: 0 10px 30px rgba(0, 0, 0, .5); --overlay: rgba(10, 5, 20, .72); color-scheme: dark; }
+:root[data-theme="forest"]   { --bg: #0a130f; --surface: #0f1b15; --surface-2: #15251d; --surface-3: #1d3228; --border: rgba(150, 230, 180, .1); --text: #e6f2ea; --muted: #8aa595; --bubble: #17281f; --shadow: 0 10px 30px rgba(0, 0, 0, .5); --overlay: rgba(3, 10, 6, .72); color-scheme: dark; }
+:root[data-theme="ocean"]    { --bg: #eaf4fb; --surface: #ffffff; --surface-2: #f1f8fd; --surface-3: #dcebf6; --border: rgba(11, 37, 64, .11); --text: #0b2540; --muted: #54708a; --bubble: #e1eef8; --shadow: 0 10px 30px rgba(11, 60, 110, .12); --overlay: rgba(11, 37, 64, .45); color-scheme: light; }
+:root[data-theme="sand"]     { --bg: #f6f1e7; --surface: #fffdf8; --surface-2: #f9f4ea; --surface-3: #ece4d3; --border: rgba(43, 36, 23, .12); --text: #2b2417; --muted: #7a6d58; --bubble: #efe7d6; --shadow: 0 10px 30px rgba(80, 60, 20, .12); --overlay: rgba(43, 36, 23, .45); color-scheme: light; }
+:root[data-theme="rose"]     { --bg: #fbeff2; --surface: #fffafb; --surface-2: #fdf1f4; --surface-3: #f6dde3; --border: rgba(58, 20, 32, .11); --text: #3a1420; --muted: #8a5d6b; --bubble: #f7e3e8; --shadow: 0 10px 30px rgba(120, 30, 60, .12); --overlay: rgba(58, 20, 32, .45); color-scheme: light; }
+
+/* every light-kind theme gets the light-mode tweaks that base/messages.css only gave to "light" */
+:root[data-kind="light"] .msg-author { color: hsl(var(--h) 60% 36%); }
+
+.theme-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px; }
+.theme-tile { display: flex; flex-direction: column; gap: 6px; align-items: stretch; padding: 6px; border-radius: 14px; border: 2px solid var(--border); background: var(--surface-2); text-align: center; transition: border-color .15s, transform .15s var(--ease); }
+.theme-tile:hover { transform: translateY(-1px); border-color: var(--muted); }
+.theme-tile.active { border-color: var(--accent); }
+.theme-swatch { position: relative; height: 54px; border-radius: 9px; overflow: hidden; border: 1px solid rgba(127, 127, 127, .25); display: block; }
+.theme-swatch i { position: absolute; left: 8px; right: 22px; top: 9px; height: 14px; border-radius: 6px; border: 1px solid; }
+.theme-swatch b { position: absolute; left: 8px; width: 44%; bottom: 10px; height: 5px; border-radius: 3px; opacity: .7; }
+.theme-name { font-size: .74rem; font-weight: 600; }
+.theme-grid { align-content: start; grid-auto-rows: max-content; }
+.theme-tile { align-self: start; }
